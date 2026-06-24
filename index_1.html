@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vino AI · 와인 분석기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Noto+Serif+KR:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --burgundy: #3D0B0B;
+    --burgundy-mid: #6B1515;
+    --burgundy-light: #9E2A2A;
+    --cream: #F9F4EE;
+    --cream-dark: #EDE5D8;
+    --gold: #C9A84C;
+    --gold-light: #E8CC7A;
+    --charcoal: #1A1A1A;
+    --text-muted: #6B6B6B;
+    --white: #FFFFFF;
+    --shadow: rgba(61,11,11,0.15);
+    --radius-sm: 8px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--cream);
+    color: var(--charcoal);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    background: var(--burgundy);
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    color: var(--gold);
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon { font-size: 1.4rem; }
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .nav-tab {
+    padding: 8px 16px;
+    border: none;
+    background: transparent;
+    color: rgba(249,244,238,0.6);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .nav-tab.active, .nav-tab:hover {
+    background: rgba(201,168,76,0.2);
+    color: var(--gold-light);
+  }
+  .nav-tab.active { color: var(--gold); font-weight: 600; }
+
+  /* ─── HERO ─── */
+  .hero {
+    background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-mid) 60%, #2a0505 100%);
+    padding: 56px 24px 48px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -20%;
+    width: 60%;
+    height: 200%;
+    background: radial-gradient(ellipse, rgba(201,168,76,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--gold-light);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    color: var(--cream);
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  .hero h1 span { color: var(--gold); }
+  .hero p {
+    color: rgba(249,244,238,0.7);
+    font-size: clamp(0.9rem, 2vw, 1rem);
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* ─── MAIN LAYOUT ─── */
+  .main-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 16px 60px;
+  }
+
+  /* ─── PAGES ─── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ─── UPLOAD SECTION ─── */
+  .upload-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 4px 32px var(--shadow);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  /* hidden file inputs */
+  .hidden-input { display: none; }
+
+  .upload-zone {
+    border: 2px dashed var(--cream-dark);
+    border-radius: var(--radius-md);
+    margin: 24px 24px 16px;
+    padding: 36px 24px 28px;
+    text-align: center;
+    transition: all 0.3s;
+    background: var(--cream);
+    position: relative;
+  }
+  .upload-zone.drag-over {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.05);
+  }
+  .upload-icon {
+    font-size: 3rem;
+    margin-bottom: 12px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  /* Mobile upload buttons */
+  .upload-action-row {
+    display: flex;
+    gap: 10px;
+    padding: 0 24px 16px;
+    flex-wrap: wrap;
+  }
+  .btn-upload-action {
+    flex: 1;
+    min-width: 120px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 2px solid var(--cream-dark);
+    background: var(--white);
+    color: var(--charcoal);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    /* label 태그도 버튼처럼 보이게 */
+    text-align: center;
+    user-select: none;
+    -webkit-user-select: none;
+    line-height: 1;
+  }
+  .btn-upload-action:hover, .btn-upload-action:active {
+    border-color: var(--burgundy);
+    background: rgba(61,11,11,0.04);
+    color: var(--burgundy);
+  }
+  .btn-upload-action.camera { border-color: var(--gold); }
+  .btn-upload-action.camera:hover, .btn-upload-action.camera:active {
+    background: rgba(201,168,76,0.08);
+    color: var(--burgundy);
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .upload-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--burgundy);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .upload-sub {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .upload-btn-row {
+    display: flex;
+    gap: 12px;
+    padding: 0 24px 24px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 12px 24px;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--burgundy);
+    color: var(--cream);
+    flex: 1;
+    justify-content: center;
+  }
+  .btn-primary:hover { background: var(--burgundy-mid); transform: translateY(-1px); box-shadow: 0 4px 12px var(--shadow); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-gold {
+    background: var(--gold);
+    color: var(--charcoal);
+  }
+  .btn-gold:hover { background: var(--gold-light); }
+  .btn-outline {
+    background: transparent;
+    border: 2px solid var(--cream-dark);
+    color: var(--text-muted);
+  }
+  .btn-outline:hover { border-color: var(--burgundy-light); color: var(--burgundy); }
+
+  /* ─── PREVIEW ─── */
+  .preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+    padding: 0 24px 16px;
+  }
+  .preview-item {
+    position: relative;
+    aspect-ratio: 3/4;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 2px solid var(--cream-dark);
+  }
+  .preview-item img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .preview-item .remove-btn {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(61,11,11,0.8); color: white;
+    border: none; border-radius: 50%;
+    width: 22px; height: 22px;
+    cursor: pointer; font-size: 0.7rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ─── LOADING ─── */
+  .loading-overlay {
+    display: none;
+    text-align: center;
+    padding: 48px 24px;
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    margin-bottom: 24px;
+    box-shadow: 0 4px 32px var(--shadow);
+  }
+  .loading-overlay.active { display: block; }
+  .wine-glass-anim {
+    font-size: 3rem;
+    display: block;
+    margin: 0 auto 16px;
+    animation: swirl 1.5s ease-in-out infinite;
+  }
+  @keyframes swirl {
+    0%, 100% { transform: rotate(-8deg) scale(1); }
+    50% { transform: rotate(8deg) scale(1.1); }
+  }
+  .loading-bar-wrap {
+    width: 200px; height: 4px;
+    background: var(--cream-dark);
+    border-radius: 999px;
+    margin: 16px auto 0;
+    overflow: hidden;
+  }
+  .loading-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--burgundy), var(--gold));
+    border-radius: 999px;
+    animation: loadProgress 3s ease-in-out infinite;
+  }
+  @keyframes loadProgress {
+    0% { width: 0%; } 80% { width: 90%; } 100% { width: 90%; }
+  }
+
+  /* ─── RESULTS ─── */
+  .results-section { display: none; }
+  .results-section.active { display: block; }
+
+  .result-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 4px 32px var(--shadow);
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .result-header {
+    background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-mid) 100%);
+    padding: 20px 24px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .result-wine-num {
+    background: var(--gold);
+    color: var(--charcoal);
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .result-wine-name {
+    font-family: 'Playfair Display', serif;
+    color: var(--cream);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .result-wine-sub {
+    color: rgba(249,244,238,0.7);
+    font-size: 0.85rem;
+    margin-top: 4px;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1px;
+    background: var(--cream-dark);
+    border-bottom: 1px solid var(--cream-dark);
+  }
+  .info-cell {
+    background: var(--white);
+    padding: 16px 20px;
+  }
+  .info-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .info-value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--charcoal);
+  }
+  .info-value.gold { color: var(--burgundy-light); }
+
+  /* Rating stars */
+  .rating-stars { color: var(--gold); font-size: 1rem; }
+
+  /* Tabs inside result */
+  .result-tabs {
+    display: flex;
+    border-bottom: 2px solid var(--cream-dark);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .result-tabs::-webkit-scrollbar { display: none; }
+  .result-tab {
+    padding: 14px 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+  }
+  .result-tab.active {
+    color: var(--burgundy);
+    border-bottom-color: var(--burgundy);
+  }
+  .result-tab:hover { color: var(--burgundy-light); }
+
+  .result-tab-content { padding: 24px; }
+  .result-pane { display: none; }
+  .result-pane.active { display: block; }
+
+  /* Description text */
+  .desc-text {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: #333;
+  }
+
+  /* Price section */
+  .price-highlight {
+    background: linear-gradient(135deg, rgba(61,11,11,0.05), rgba(201,168,76,0.08));
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .price-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .price-range {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--burgundy);
+  }
+  .store-list { list-style: none; }
+  .store-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    background: var(--cream);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .store-name { font-weight: 600; font-size: 0.9rem; }
+  .store-price { color: var(--burgundy-light); font-weight: 700; }
+  .store-link {
+    background: var(--burgundy);
+    color: var(--cream);
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.78rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+  .store-link:hover { background: var(--burgundy-mid); }
+
+  /* Pairing */
+  .pairing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .pairing-item {
+    background: var(--cream);
+    border-radius: var(--radius-md);
+    padding: 16px 12px;
+    text-align: center;
+    border: 1px solid var(--cream-dark);
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .pairing-item:hover {
+    border-color: var(--gold);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .pairing-emoji { font-size: 2rem; display: block; margin-bottom: 6px; }
+  .pairing-name { font-size: 0.85rem; font-weight: 600; color: var(--charcoal); }
+  .pairing-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* Recipe */
+  .recipe-card {
+    background: var(--cream);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--cream-dark);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .recipe-header {
+    background: var(--burgundy);
+    color: var(--cream);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+  .recipe-title { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 600; }
+  .recipe-toggle { font-size: 1.2rem; transition: transform 0.3s; }
+  .recipe-toggle.open { transform: rotate(180deg); }
+  .recipe-body { padding: 20px; display: none; }
+  .recipe-body.open { display: block; }
+  .recipe-meta {
+    display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .recipe-meta span {
+    font-size: 0.8rem; color: var(--text-muted);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .ingredient-list { list-style: none; margin-bottom: 16px; }
+  .ingredient-item {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--cream-dark);
+    font-size: 0.88rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ingredient-item::before { content: '•'; color: var(--gold); font-size: 1.2rem; }
+  .step-list { list-style: none; counter-reset: steps; }
+  .step-item {
+    counter-increment: steps;
+    padding: 10px 0 10px 44px;
+    position: relative;
+    border-bottom: 1px solid var(--cream-dark);
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+  .step-item::before {
+    content: counter(steps);
+    position: absolute; left: 0; top: 10px;
+    background: var(--burgundy);
+    color: var(--cream);
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700;
+  }
+
+  /* ─── COLLECTION PAGE ─── */
+  .collection-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .collection-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--burgundy);
+    font-weight: 700;
+  }
+  .collection-stats {
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: var(--white);
+    border: 1px solid var(--cream-dark);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .stat-pill strong { color: var(--burgundy); }
+
+  .collection-filters {
+    display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto;
+    padding-bottom: 4px; scrollbar-width: none;
+  }
+  .filter-chip {
+    background: var(--white);
+    border: 1.5px solid var(--cream-dark);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .filter-chip.active, .filter-chip:hover {
+    background: var(--burgundy);
+    border-color: var(--burgundy);
+    color: var(--cream);
+  }
+
+  .collection-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .collection-wine-card {
+    background: var(--white);
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 12px var(--shadow);
+    overflow: hidden;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .collection-wine-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px var(--shadow); }
+  .cwc-img-area {
+    background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-mid) 100%);
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .cwc-img-area img {
+    width: 100%; height: 100%; object-fit: cover;
+    position: absolute; inset: 0;
+  }
+  .cwc-badge {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--gold);
+    color: var(--charcoal);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .cwc-body { padding: 14px; }
+  .cwc-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--charcoal);
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .cwc-meta { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; }
+  .cwc-price { font-size: 0.85rem; font-weight: 700; color: var(--burgundy-light); }
+  .cwc-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid var(--cream-dark);
+  }
+  .cwc-date { font-size: 0.72rem; color: var(--text-muted); }
+  .cwc-delete {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 1rem;
+    transition: color 0.2s; padding: 2px;
+  }
+  .cwc-delete:hover { color: var(--burgundy); }
+
+  .empty-collection {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-muted);
+  }
+  .empty-collection-icon { font-size: 4rem; margin-bottom: 16px; display: block; }
+  .empty-collection h3 {
+    font-family: 'Playfair Display', serif;
+    color: var(--burgundy);
+    margin-bottom: 8px;
+  }
+
+  /* ─── TOAST ─── */
+  .toast-container {
+    position: fixed; bottom: 24px; right: 24px;
+    z-index: 9999; display: flex; flex-direction: column; gap: 8px;
+    max-width: 320px;
+  }
+  .toast {
+    background: var(--charcoal);
+    color: var(--cream);
+    padding: 12px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    display: flex; align-items: center; gap: 10px;
+    animation: slideIn 0.3s ease;
+    border-left: 3px solid var(--gold);
+  }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* ─── SECTION TITLE ─── */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--burgundy);
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--burgundy);
+    color: rgba(249,244,238,0.5);
+    text-align: center;
+    padding: 20px;
+    font-size: 0.78rem;
+  }
+  footer span { color: var(--gold); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 600px) {
+    .nav-tabs { gap: 2px; }
+    .nav-tab { padding: 6px 10px; font-size: 0.78rem; }
+    .hero { padding: 36px 16px 32px; }
+    .info-grid { grid-template-columns: repeat(2, 1fr); }
+    .collection-grid { grid-template-columns: 1fr 1fr; }
+    .upload-btn-row { flex-direction: column; }
+    .btn-primary { flex: none; }
+    .price-highlight { flex-direction: column; }
+    .store-item { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 400px) {
+    .collection-grid { grid-template-columns: 1fr; }
+    .pairing-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo"><span class="logo-icon">🍷</span> Vino AI</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchPage('analyze')">📸 분석</button>
+      <button class="nav-tab" onclick="switchPage('collection')">🗃️ 컬렉션</button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">✨ AI 와인 소믈리에</div>
+  <h1>와인 사진 한 장으로<br><span>완벽한 와인 정보</span>를</h1>
+  <p>사진을 올리면 AI가 즉시 분석 · 가격 · 페어링 · 레시피까지 제공합니다</p>
+</div>
+
+<!-- MAIN -->
+<div class="main-container">
+
+  <!-- ANALYZE PAGE -->
+  <div class="page active" id="page-analyze">
+
+    <!-- UPLOAD CARD -->
+    <div class="upload-card" id="uploadCard">
+
+      <!-- Drop zone (PC drag&drop) -->
+      <div class="upload-zone" id="dropZone">
+        <span class="upload-icon">🍾</span>
+        <div class="upload-title">와인 라벨 사진을 올려주세요</div>
+        <div class="upload-sub">아래 버튼으로 사진 추가 · 최대 5장</div>
+      </div>
+
+      <!-- ✅ label 방식: 안드로이드 Chrome에서 가장 안정적 -->
+      <div class="upload-action-row">
+
+        <!-- 카메라 -->
+        <label for="fileInputCamera" class="btn-upload-action camera">
+          📷 카메라로 찍기
+        </label>
+        <input type="file" id="fileInputCamera"
+               accept="image/*" capture="environment"
+               style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;">
+
+        <!-- 갤러리 -->
+        <label for="fileInputGallery" class="btn-upload-action">
+          🖼️ 갤러리 선택
+        </label>
+        <input type="file" id="fileInputGallery"
+               accept="image/*" multiple
+               style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;">
+
+      </div>
+
+      <div class="preview-grid" id="previewGrid"></div>
+      <div class="upload-btn-row">
+        <button class="btn btn-primary" id="analyzeBtn" disabled onclick="analyzeWines()">
+          🔍 AI 분석 시작
+        </button>
+        <button class="btn btn-outline" onclick="clearAll()">🗑️ 초기화</button>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <span class="wine-glass-anim">🍷</span>
+      <div style="font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--burgundy);font-weight:600;">AI 소믈리에가 분석 중...</div>
+      <div style="font-size:0.85rem;color:var(--text-muted);margin-top:6px;" id="loadingMsg">와인 라벨을 읽고 있습니다</div>
+      <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-section" id="resultsSection">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
+        <h2 class="section-title">🍷 분석 결과</h2>
+        <button class="btn btn-outline" onclick="clearAll()" style="padding:8px 16px;font-size:0.82rem;">다시 분석</button>
+      </div>
+      <div id="resultsContainer"></div>
+    </div>
+
+  </div><!-- /page-analyze -->
+
+  <!-- COLLECTION PAGE -->
+  <div class="page" id="page-collection">
+    <div class="collection-header">
+      <h2 class="collection-title">🗃️ 내 와인 컬렉션</h2>
+      <div class="collection-stats" id="collectionStats"></div>
+    </div>
+    <div class="collection-filters">
+      <div class="filter-chip active" onclick="filterCollection('all',this)">전체</div>
+      <div class="filter-chip" onclick="filterCollection('red',this)">🍷 레드</div>
+      <div class="filter-chip" onclick="filterCollection('white',this)">🥂 화이트</div>
+      <div class="filter-chip" onclick="filterCollection('sparkling',this)">🍾 스파클링</div>
+      <div class="filter-chip" onclick="filterCollection('etc',this)">🍺 기타</div>
+    </div>
+    <div class="collection-grid" id="collectionGrid"></div>
+  </div>
+
+</div><!-- /main-container -->
+
+<footer>
+  <span>Vino AI</span> · Claude AI 기반 와인 분석 서비스 · 가격은 참고용이며 실제와 다를 수 있습니다
+</footer>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let uploadedFiles = [];
+let collection = JSON.parse(localStorage.getItem('wineCollection') || '[]');
+let currentFilter = 'all';
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.target.classList.add('active');
+  if (page === 'collection') renderCollection();
+}
+
+// ═══════════════════════════════════════════
+//  FILE UPLOAD  (label 방식 — 안드로이드 Chrome 최적화)
+// ═══════════════════════════════════════════
+const dropZone     = document.getElementById('dropZone');
+const galleryInput = document.getElementById('fileInputGallery');
+const cameraInput  = document.getElementById('fileInputCamera');
+const previewGrid  = document.getElementById('previewGrid');
+const analyzeBtn   = document.getElementById('analyzeBtn');
+
+// label → input change 이벤트
+galleryInput.addEventListener('change', e => {
+  handleFiles(Array.from(e.target.files));
+  e.target.value = ''; // 같은 파일 재선택 허용
+});
+cameraInput.addEventListener('change', e => {
+  handleFiles(Array.from(e.target.files));
+  e.target.value = '';
+});
+
+// PC drag & drop
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  handleFiles(Array.from(e.dataTransfer.files));
+});
+
+function handleFiles(files) {
+  const imgs = files.filter(f => f.type.startsWith('image/'));
+  if (uploadedFiles.length + imgs.length > 5) {
+    showToast('⚠️ 최대 5장까지 업로드 가능합니다');
+    return;
+  }
+  imgs.forEach(f => {
+    uploadedFiles.push(f);
+    const reader = new FileReader();
+    reader.onload = e => {
+      const idx = uploadedFiles.indexOf(f);
+      const div = document.createElement('div');
+      div.className = 'preview-item';
+      div.dataset.idx = idx;
+      div.innerHTML = `<img src="${e.target.result}"><button class="remove-btn" onclick="removeFile(${idx})">✕</button>`;
+      previewGrid.appendChild(div);
+    };
+    reader.readAsDataURL(f);
+  });
+  analyzeBtn.disabled = uploadedFiles.length === 0;
+}
+
+function removeFile(idx) {
+  uploadedFiles.splice(idx, 1);
+  const item = previewGrid.querySelector(`[data-idx="${idx}"]`);
+  if (item) item.remove();
+  // re-index
+  previewGrid.querySelectorAll('.preview-item').forEach((el, i) => {
+    el.dataset.idx = i;
+    el.querySelector('.remove-btn').setAttribute('onclick', `removeFile(${i})`);
+  });
+  analyzeBtn.disabled = uploadedFiles.length === 0;
+}
+
+function clearAll() {
+  uploadedFiles = [];
+  previewGrid.innerHTML = '';
+  analyzeBtn.disabled = true;
+  document.getElementById('resultsSection').classList.remove('active');
+  document.getElementById('loadingOverlay').classList.remove('active');
+  if (galleryInput) galleryInput.value = '';
+  if (cameraInput)  cameraInput.value  = '';
+}
+
+// ═══════════════════════════════════════════
+//  ANALYZE  (Claude API)
+// ═══════════════════════════════════════════
+async function analyzeWines() {
+  if (!uploadedFiles.length) return;
+  document.getElementById('uploadCard').style.display = 'none';
+  document.getElementById('loadingOverlay').classList.add('active');
+  document.getElementById('resultsSection').classList.remove('active');
+
+  const loadingMsgs = [
+    '와인 라벨을 읽고 있습니다...',
+    '빈티지와 생산지를 확인 중...',
+    '시중 가격을 조사 중...',
+    '최고의 안주를 찾는 중...',
+    '레시피를 준비하고 있습니다...'
+  ];
+  let msgIdx = 0;
+  const msgEl = document.getElementById('loadingMsg');
+  const msgInterval = setInterval(() => {
+    msgEl.textContent = loadingMsgs[msgIdx++ % loadingMsgs.length];
+  }, 1800);
+
+  try {
+    // Convert images to base64
+    const imageContents = await Promise.all(uploadedFiles.map(async (file) => {
+      const b64 = await fileToBase64(file);
+      const mediaType = file.type || 'image/jpeg';
+      return {
+        type: 'image',
+        source: { type: 'base64', media_type: mediaType, data: b64 }
+      };
+    }));
+
+    const prompt = `당신은 세계 최고의 소믈리에이자 한국 와인 시장 전문가입니다.
+업로드된 ${uploadedFiles.length}개의 와인/주류 이미지를 분석해주세요.
+
+각 와인에 대해 다음 JSON 형식으로 정확하게 응답해주세요.
+반드시 JSON 배열만 반환하고, 다른 텍스트는 절대 포함하지 마세요.
+
+[
+  {
+    "index": 1,
+    "name": "와인 전체 이름",
+    "producer": "생산자/와이너리",
+    "type": "red|white|sparkling|rose|beer|other",
+    "grape": "포도품종 또는 재료",
+    "region": "생산 지역 (국가 포함)",
+    "vintage": "빈티지 연도 또는 NV",
+    "alcohol": "알코올도수 (예: 13.5%)",
+    "rating": 4.2,
+    "description": "이 와인의 특징, 맛, 향, 스타일에 대한 200자 이내 한국어 설명",
+    "price_range": "한국 시중가 범위 (예: 25,000~35,000원)",
+    "price_min": 25000,
+    "price_max": 35000,
+    "stores": [
+      {"name": "이마트 와인앤모어", "price": "30,000원", "url": "https://wine.emart.com"},
+      {"name": "홈플러스 와인", "price": "29,000원", "url": "https://www.homeplus.co.kr"},
+      {"name": "GS25 와인25+", "price": "32,000원", "url": "https://wine25.gsretail.com"},
+      {"name": "쿠팡 로켓직구", "price": "28,500원", "url": "https://www.coupang.com"}
+    ],
+    "pairings": [
+      {
+        "emoji": "🥩",
+        "name": "안주명",
+        "desc": "어울리는 이유 한 줄",
+        "recipe": {
+          "servings": "2인분",
+          "time": "30분",
+          "difficulty": "쉬움",
+          "ingredients": ["재료1 적당량", "재료2 1개"],
+          "steps": ["1단계 설명", "2단계 설명", "3단계 설명", "4단계 설명"]
+        }
+      },
+      {
+        "emoji": "🧀",
+        "name": "치즈 플레이트",
+        "desc": "어울리는 이유",
+        "recipe": {
+          "servings": "2인분",
+          "time": "10분",
+          "difficulty": "매우 쉬움",
+          "ingredients": ["고르곤졸라 치즈 100g", "브리 치즈 80g", "크래커 적당량", "꿀 1큰술"],
+          "steps": ["치즈를 실온에 30분 꺼내둡니다", "보드에 치즈를 담습니다", "꿀을 곁들입니다", "크래커와 함께 냅니다"]
+        }
+      },
+      {
+        "emoji": "🍖",
+        "name": "세 번째 안주",
+        "desc": "어울리는 이유",
+        "recipe": {
+          "servings": "2인분",
+          "time": "20분",
+          "difficulty": "보통",
+          "ingredients": ["재료1", "재료2"],
+          "steps": ["단계1", "단계2", "단계3"]
+        }
+      }
+    ],
+    "tips": "보관 방법, 서빙 온도, 디캔팅 여부 등 전문가 팁 한 줄"
+  }
+]
+
+이미지에서 라벨을 명확히 읽어 정확한 정보를 제공하세요. 모든 텍스트는 한국어로 작성하되, 와인 이름·생산자는 원문 유지.`;
+
+    const contentArray = [...imageContents, { type: 'text', text: prompt }];
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: contentArray }]
+      })
+    });
+
+    const data = await response.json();
+    const rawText = data.content.map(c => c.text || '').join('');
+    const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) throw new Error('JSON 파싱 실패');
+    const wines = JSON.parse(jsonMatch[0]);
+
+    clearInterval(msgInterval);
+    document.getElementById('loadingOverlay').classList.remove('active');
+    renderResults(wines);
+
+  } catch (err) {
+    clearInterval(msgInterval);
+    document.getElementById('loadingOverlay').classList.remove('active');
+    document.getElementById('uploadCard').style.display = 'block';
+    showToast('❌ 분석 중 오류가 발생했습니다: ' + err.message);
+    console.error(err);
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  RENDER RESULTS
+// ═══════════════════════════════════════════
+function renderResults(wines) {
+  const container = document.getElementById('resultsContainer');
+  container.innerHTML = '';
+  const thumbs = previewGrid.querySelectorAll('img');
+
+  wines.forEach((wine, i) => {
+    const thumbSrc = thumbs[i] ? thumbs[i].src : '';
+    const stars = '★'.repeat(Math.round(wine.rating || 4)) + '☆'.repeat(5 - Math.round(wine.rating || 4));
+    const typeLabel = {red:'레드와인',white:'화이트와인',sparkling:'스파클링',rose:'로제',beer:'맥주',other:'기타'}[wine.type] || '와인';
+
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.innerHTML = `
+      <div class="result-header">
+        <span class="result-wine-num">Wine ${wine.index || i+1}</span>
+        <div>
+          <div class="result-wine-name">${wine.name}</div>
+          <div class="result-wine-sub">${wine.producer} · ${wine.region} · ${wine.vintage}</div>
+        </div>
+      </div>
+      <div class="info-grid">
+        <div class="info-cell"><div class="info-label">종류</div><div class="info-value">${typeLabel}</div></div>
+        <div class="info-cell"><div class="info-label">품종</div><div class="info-value">${wine.grape || '-'}</div></div>
+        <div class="info-cell"><div class="info-label">알코올</div><div class="info-value">${wine.alcohol || '-'}</div></div>
+        <div class="info-cell"><div class="info-label">평점</div><div class="info-value"><span class="rating-stars">${stars}</span> ${wine.rating}</div></div>
+      </div>
+      <div class="result-tabs">
+        <button class="result-tab active" onclick="switchResultTab(this,'info-${i}')">📋 정보</button>
+        <button class="result-tab" onclick="switchResultTab(this,'price-${i}')">💰 가격/판매처</button>
+        <button class="result-tab" onclick="switchResultTab(this,'pairing-${i}')">🍽️ 안주 추천</button>
+        <button class="result-tab" onclick="switchResultTab(this,'recipe-${i}')">👨‍🍳 레시피</button>
+      </div>
+      <div class="result-tab-content">
+        <!-- INFO -->
+        <div class="result-pane active" id="info-${i}">
+          <p class="desc-text">${wine.description}</p>
+          ${wine.tips ? `<div style="margin-top:16px;background:rgba(201,168,76,0.1);border-left:3px solid var(--gold);padding:12px 16px;border-radius:0 8px 8px 0;font-size:0.88rem;color:var(--charcoal);">💡 <strong>소믈리에 팁:</strong> ${wine.tips}</div>` : ''}
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary" style="flex:1;min-width:140px;" onclick="saveToCollection(${JSON.stringify(JSON.stringify({...wine, thumb: thumbSrc}))})">
+              ➕ 컬렉션에 저장
+            </button>
+          </div>
+        </div>
+        <!-- PRICE -->
+        <div class="result-pane" id="price-${i}">
+          <div class="price-highlight">
+            <div><div class="price-label">한국 시중가 범위</div><div class="price-range">${wine.price_range || '-'}</div></div>
+          </div>
+          <div class="section-title">🏪 구매처</div>
+          <ul class="store-list">
+            ${(wine.stores || []).map(s => `
+              <li class="store-item">
+                <span class="store-name">${s.name}</span>
+                <span class="store-price">${s.price}</span>
+                <a href="${s.url}" target="_blank" class="store-link">방문 →</a>
+              </li>
+            `).join('')}
+          </ul>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;">* 가격은 참고용이며 시기에 따라 다를 수 있습니다</p>
+        </div>
+        <!-- PAIRING -->
+        <div class="result-pane" id="pairing-${i}">
+          <div class="section-title">🍽️ 추천 안주</div>
+          <div class="pairing-grid">
+            ${(wine.pairings || []).map((p, pi) => `
+              <div class="pairing-item" onclick="scrollToRecipe('recipe-${i}','recipe-item-${i}-${pi}')">
+                <span class="pairing-emoji">${p.emoji}</span>
+                <div class="pairing-name">${p.name}</div>
+                <div class="pairing-desc">${p.desc}</div>
+              </div>
+            `).join('')}
+          </div>
+          <p style="font-size:0.82rem;color:var(--text-muted);">안주를 클릭하면 레시피를 확인할 수 있습니다 👆</p>
+        </div>
+        <!-- RECIPE -->
+        <div class="result-pane" id="recipe-${i}">
+          <div class="section-title">👨‍🍳 안주 레시피</div>
+          ${(wine.pairings || []).map((p, pi) => `
+            <div class="recipe-card" id="recipe-item-${i}-${pi}">
+              <div class="recipe-header" onclick="toggleRecipe(this)">
+                <div class="recipe-title">${p.emoji} ${p.name}</div>
+                <span class="recipe-toggle">▼</span>
+              </div>
+              <div class="recipe-body ${pi === 0 ? 'open' : ''}">
+                <div class="recipe-meta">
+                  <span>👥 ${p.recipe?.servings || '2인분'}</span>
+                  <span>⏱️ ${p.recipe?.time || '30분'}</span>
+                  <span>📊 ${p.recipe?.difficulty || '보통'}</span>
+                </div>
+                <div class="section-title" style="font-size:0.9rem;">재료</div>
+                <ul class="ingredient-list">
+                  ${(p.recipe?.ingredients || []).map(ing => `<li class="ingredient-item">${ing}</li>`).join('')}
+                </ul>
+                <div class="section-title" style="font-size:0.9rem;">만드는 법</div>
+                <ol class="step-list">
+                  ${(p.recipe?.steps || []).map(step => `<li class="step-item">${step}</li>`).join('')}
+                </ol>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  document.getElementById('resultsSection').classList.add('active');
+  document.getElementById('uploadCard').style.display = 'block';
+  window.scrollTo({ top: document.getElementById('resultsSection').offsetTop - 80, behavior: 'smooth' });
+}
+
+function switchResultTab(btn, paneId) {
+  const card = btn.closest('.result-card');
+  card.querySelectorAll('.result-tab').forEach(t => t.classList.remove('active'));
+  card.querySelectorAll('.result-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(paneId).classList.add('active');
+}
+
+function toggleRecipe(header) {
+  const body = header.nextElementSibling;
+  const toggle = header.querySelector('.recipe-toggle');
+  body.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+function scrollToRecipe(tabPaneId, recipeId) {
+  // find the tab button for recipe
+  const pane = document.getElementById(tabPaneId);
+  const card = pane.closest('.result-card');
+  const tabs = card.querySelectorAll('.result-tab');
+  tabs.forEach(t => {
+    if (t.getAttribute('onclick') && t.getAttribute('onclick').includes(tabPaneId)) {
+      t.click();
+    }
+  });
+  setTimeout(() => {
+    const el = document.getElementById(recipeId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const body = el.querySelector('.recipe-body');
+      if (body && !body.classList.contains('open')) {
+        el.querySelector('.recipe-header').click();
+      }
+    }
+  }, 100);
+}
+
+// ═══════════════════════════════════════════
+//  COLLECTION
+// ═══════════════════════════════════════════
+function saveToCollection(jsonStr) {
+  const wine = JSON.parse(jsonStr);
+  const entry = {
+    id: Date.now(),
+    date: new Date().toLocaleDateString('ko-KR'),
+    ...wine
+  };
+  collection.unshift(entry);
+  localStorage.setItem('wineCollection', JSON.stringify(collection));
+  showToast('✅ 컬렉션에 저장되었습니다!');
+}
+
+function renderCollection() {
+  const grid = document.getElementById('collectionGrid');
+  const stats = document.getElementById('collectionStats');
+
+  let filtered = collection;
+  if (currentFilter !== 'all') {
+    filtered = collection.filter(w => {
+      if (currentFilter === 'red') return w.type === 'red';
+      if (currentFilter === 'white') return w.type === 'white';
+      if (currentFilter === 'sparkling') return w.type === 'sparkling';
+      if (currentFilter === 'etc') return !['red','white','sparkling','rose'].includes(w.type);
+      return true;
+    });
+  }
+
+  const totalVal = collection.reduce((a, w) => a + (w.price_min || 0), 0);
+  stats.innerHTML = `
+    <div class="stat-pill">총 <strong>${collection.length}</strong>종</div>
+    <div class="stat-pill">예상 가치 <strong>${totalVal.toLocaleString()}원~</strong></div>
+  `;
+
+  if (!filtered.length) {
+    grid.innerHTML = `
+      <div class="empty-collection" style="grid-column:1/-1">
+        <span class="empty-collection-icon">🍾</span>
+        <h3>아직 저장된 와인이 없습니다</h3>
+        <p>분석 후 '컬렉션에 저장' 버튼을 눌러보세요</p>
+      </div>`;
+    return;
+  }
+
+  const typeEmoji = {red:'🍷',white:'🥂',sparkling:'🍾',rose:'🌸',beer:'🍺',other:'🥃'};
+  grid.innerHTML = filtered.map(w => `
+    <div class="collection-wine-card">
+      <div class="cwc-img-area">
+        ${w.thumb ? `<img src="${w.thumb}" alt="${w.name}">` : (typeEmoji[w.type] || '🍷')}
+        <div class="cwc-badge">${{red:'RED',white:'WHITE',sparkling:'SPARKLING',rose:'ROSÉ',beer:'BEER',other:'ETC'}[w.type]||'WINE'}</div>
+      </div>
+      <div class="cwc-body">
+        <div class="cwc-name">${w.name}</div>
+        <div class="cwc-meta">${w.producer} · ${w.vintage}</div>
+        <div class="cwc-meta">${w.region}</div>
+        <div class="cwc-price">${w.price_range || '가격 미확인'}</div>
+        <div class="cwc-footer">
+          <span class="cwc-date">📅 ${w.date}</span>
+          <button class="cwc-delete" onclick="deleteFromCollection(${w.id})">🗑️</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterCollection(filter, el) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderCollection();
+}
+
+function deleteFromCollection(id) {
+  collection = collection.filter(w => w.id !== id);
+  localStorage.setItem('wineCollection', JSON.stringify(collection));
+  renderCollection();
+  showToast('🗑️ 삭제되었습니다');
+}
+
+// ═══════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════
+function showToast(msg) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3500);
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+renderCollection();
+</script>
+</body>
+</html>
